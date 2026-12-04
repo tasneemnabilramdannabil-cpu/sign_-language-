@@ -6,6 +6,73 @@ import time
 from pathlib import Path
 
 
+# الموديل (Team 3) بيرجّع اسم الفولدر بحروف إنجليزي (مثلا 3rabia)،
+# والجدول ده بيحوّلها لعربي قبل ما تدخل الجملة وتتنطق.
+# أي كلمة مش موجودة هنا بتعدّي زي ما هي (يعني لو جت عربي أصلا مفيش مشكلة).
+LABEL_TO_ARABIC = {
+    "3amel_eh": "عامل إيه",
+    "3ieb": "عيب",
+    "3rabia": "عربية",
+    "3waz": "عايز",
+    "akhoia": "أخويا",
+    "bhab": "بحب",
+    "bsor3a": "بسرعة",
+    "delwaty": "دلوقتي",
+    "docktor": "دكتور",
+    "ehtrem nfsk": "احترم نفسك",
+    "elnhrda": "النهاردة",
+    "ermy wra dhrk": "ارمي ورا ضهرك",
+    "fe sark": "في سرك",
+    "flos": "فلوس",
+    "fokk many": "فكك مني",
+    "gomma": "جمعة",
+    "harmy": "حرامي",
+    "hba hba": "حبة حبة",
+    "helw awy": "حلو أوي",
+    "hta hta": "حتة حتة",
+    "kdab": "كداب",
+    "khaif": "خايف",
+    "khaly balk": "خلي بالك",
+    "khatbty": "خطيبتي",
+    "ktab": "كتاب",
+    "mafish": "مافيش",
+    "manzel": "منزل",
+    "mash mashy": "مش ماشي",
+    "mashy": "ماشي",
+    "meraty": "مراتي",
+    "mohands": "مهندس",
+    "msh 3waz": "مش عايز",
+    "sabhl elkheer": "صباح الخير",
+    "sahby": "صاحبي",
+    "shar3": "شارع",
+    "shbak": "شباك",
+    "t3ban": "تعبان",
+    "tmam": "تمام",
+    "whashny": "واحشني",
+    "whda whda": "واحدة واحدة",
+    "yabky": "يبكي",
+    "yadhk": "يضحك",
+    "yshtm": "يشتم",
+    # --- ترجمات محتاجة مراجعة من اللي عارف الإشارة الأصلية ---
+    "alam": "قلم",
+    "bkrh": "بكره",
+    "kolya": "كلية",
+    "moshwash": "مشوش",
+    "oda": "أوضة",
+    "sabhlala": "سبحان الله",
+    "sbak": "سباك",
+    "yallhwy": "يا لهوي",
+    # --- لسه مش متأكدة منها فسايباها زي ما هي لحد ما تتأكد ---
+    # efrdha, fatan, makar, sadak, y7takr
+}
+
+
+def to_arabic(label: str) -> str:
+    label = (label or "").strip()
+    return LABEL_TO_ARABIC.get(label, label)
+
+
+
 class SentenceBuilder:
     def __init__(self, pause_sec: float = 3.0, dedup_sec: float = 1.5,
                  max_words: int = 15):
@@ -18,7 +85,7 @@ class SentenceBuilder:
 
     def add_word(self, word: str, now: float | None = None) -> bool:
         now = time.time() if now is None else now
-        word = (word or "").strip()
+        word = to_arabic(word)
         if not word:
             return False
         if word == self._last_word and now - self._last_time < self.dedup_sec:
@@ -139,7 +206,7 @@ class ArabicTTS:
 if __name__ == "__main__":
     builder = SentenceBuilder(pause_sec=3.0)
 
-    fake_stream = ["انا", "انا", "اسمي", "عائشة"]
+    fake_stream = ["مرحبا", "مرحبا", "كيف", "حالك"]
     t0 = 100.0
     for i, w in enumerate(fake_stream):
         added = builder.add_word(w, now=t0 + i * 0.5)
