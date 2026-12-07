@@ -1,1 +1,0 @@
-samples for shar3
