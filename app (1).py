@@ -48,7 +48,7 @@ def init_state():
 def render_text(slot):
     text = st.session_state.display_text or "..."
     slot.markdown(
-        f"<div dir='rtl' style='font-size:32px;padding:16px;"
+        f"<div dir='ltr' style='font-size:32px;padding:16px;"
         f"border:1px solid #888;border-radius:8px;min-height:70px'>"
         f"{text}</div>",
         unsafe_allow_html=True,
