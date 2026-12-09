@@ -69,14 +69,14 @@ def fit(model, train_set, val_set, epochs, patience, batch_size, lr, noise_std):
 
 def run(samples, targets, labels, output_dir, architectures=("lstm", "gru", "cnn1d"), seq_len=30,
         epochs=150, patience=20, batch_size=32, lr=1e-3, noise_std=0.05,
-        val_fraction=0.15, test_fraction=0.15, seed=42, device="cpu", hands_only=False):
+        val_fraction=0.15, test_fraction=0.15, seed=42, device="cpu", hands_only=False, splits=None):
     rng = set_seed(seed)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     if hands_only:
         samples = hand_features(samples)
 
-    train_idx, val_idx, test_idx = stratified_split(targets, val_fraction, test_fraction, rng)
+    train_idx, val_idx, test_idx = splits if splits is not None else stratified_split(targets, val_fraction, test_fraction, rng)
     normalizer = Normalizer.fit(samples[train_idx])
 
     def to_tensors(indices):
@@ -98,6 +98,9 @@ def run(samples, targets, labels, output_dir, architectures=("lstm", "gru", "cnn
 
         matrix = confusion_matrix(test_set[1].cpu().numpy(), test_pred.cpu().numpy(), len(labels))
         report = classification_report(matrix, labels)
+        with torch.no_grad():
+            top5 = model(test_set[0]).topk(min(5, len(labels)), dim=1).indices
+        report["top5_accuracy"] = round((top5 == test_set[1][:, None]).any(dim=1).float().mean().item(), 4)
         report["val_accuracy"] = round(score[0], 4)
         report["confusion_matrix"] = matrix.tolist()
         plot_confusion_matrix(matrix, labels, f"{name.upper()}  test accuracy {report['accuracy']:.2%}",
