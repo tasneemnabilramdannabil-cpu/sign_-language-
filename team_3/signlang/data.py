@@ -1,3 +1,4 @@
+import csv
 from pathlib import Path
 
 import numpy as np
@@ -21,12 +22,12 @@ def hand_features(samples):
     return (hands - hands[..., :1, :]).reshape(*samples.shape[:-1], 126)
 
 
-def load_dataset(root, seq_len):
+def load_dataset(root, seq_len, with_files=False):
     root = Path(root)
     if not root.is_dir():
         raise FileNotFoundError(f"Dataset directory not found: {root}")
 
-    labels, samples, targets = [], [], []
+    labels, samples, targets, paths = [], [], [], []
     for class_dir in sorted(p for p in root.iterdir() if p.is_dir()):
         files = sorted(class_dir.glob("*.npy"))
         if not files:
@@ -36,6 +37,7 @@ def load_dataset(root, seq_len):
         for file in files:
             samples.append(resample(np.load(file), seq_len))
             targets.append(index)
+            paths.append(file)
 
     if len(labels) < 2:
         raise ValueError(f"Need at least 2 classes with .npy files under {root}, found {len(labels)}")
@@ -43,7 +45,23 @@ def load_dataset(root, seq_len):
     if len(feature_sizes) > 1:
         raise ValueError(f"Inconsistent feature sizes across samples: {sorted(feature_sizes)}")
 
-    return np.stack(samples), np.array(targets, dtype=np.int64), labels
+    dataset = np.stack(samples), np.array(targets, dtype=np.int64), labels
+    return (*dataset, paths) if with_files else dataset
+
+
+def split_from_csv(files, csv_path):
+    """Train/val/test indices from a CSV with Filename and Split columns (e.g. the dataset's signer-based split)."""
+    with open(csv_path, encoding="utf-8-sig", newline="") as f:
+        split_of = {Path(row["Filename"]).stem: row["Split"].strip().lower() for row in csv.DictReader(f)}
+    parts = {"train": [], "val": [], "test": []}
+    for i, file in enumerate(files):
+        split = split_of.get(Path(file).stem)
+        if split not in parts:
+            raise ValueError(f"{file} has no train/val/test split in {csv_path} (got {split!r})")
+        parts[split].append(i)
+    if not all(parts.values()):
+        raise ValueError(f"Empty split in {csv_path}: " + ", ".join(f"{k}={len(v)}" for k, v in parts.items()))
+    return tuple(np.array(parts[k]) for k in ("train", "val", "test"))
 
 
 def stratified_split(targets, val_fraction, test_fraction, rng):

@@ -30,13 +30,14 @@ def classification_report(matrix, labels):
     }
     return {
         "accuracy": round(float(tp.sum() / max(matrix.sum(), 1)), 4),
-        "macro_f1": round(float(f1.mean()), 4),
+        # Classes with no test samples are left out of the macro average.
+        "macro_f1": round(float(f1[actual > 0].mean()), 4) if (actual > 0).any() else 0.0,
         "per_class": per_class,
     }
 
 
 def plot_confusion_matrix(matrix, labels, title, path):
-    size = max(5, len(labels) * 0.6)
+    size = min(max(5, len(labels) * 0.6), 30)
     fig, ax = plt.subplots(figsize=(size, size))
     ax.imshow(matrix, cmap="Blues")
     ax.set_xticks(range(len(labels)), labels, rotation=90)
