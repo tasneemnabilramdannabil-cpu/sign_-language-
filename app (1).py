@@ -13,7 +13,7 @@ import cv2
 import streamlit as st
 from integration import SignLanguageIntegration
 
-MIN_CONFIDENCE = 0.80
+MIN_CONFIDENCE = 0.65
 AUDIO_REPLAY_GUARD_SEC = 3.0  # يمنع تشغيل نفس الصوت مرتين ورا بعض بسرعة
 
 
@@ -41,6 +41,12 @@ def init_state():
         st.session_state.integration_tts = SignLanguageIntegration(
             min_confidence=MIN_CONFIDENCE,
             enable_tts=True,
+            history_sec=0.5,
+            end_pause_sec=0.5,
+            min_sign_sec=0.35,
+            max_sign_sec=5.0,
+            max_pending_sequences=1,
+            prediction_workers=1,
         )
     st.session_state.integration = st.session_state.integration_tts
 
