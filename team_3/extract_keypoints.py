@@ -25,15 +25,43 @@ def flatten_result(result):
 
 def extract(frames, fps, model):
     """Keypoints of one sign, from BGR frames in order. Returns a (frames, 258) array."""
-    options = vision.HolisticLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=str(model)), running_mode=vision.RunningMode.VIDEO)
-    keypoints = []
-    with vision.HolisticLandmarker.create_from_options(options) as landmarker:
-        for i, frame in enumerate(frames):
-            image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-            keypoints.append(flatten_result(landmarker.detect_for_video(image, int(i * 1000 / fps))))
-    return np.array(keypoints, dtype=np.float32).reshape(-1, 258)
+    import time
 
+    start_time = time.perf_counter()
+
+    options = vision.HolisticLandmarkerOptions(
+        base_options=BaseOptions(model_asset_path=str(model)),
+        running_mode=vision.RunningMode.VIDEO,
+    )
+
+    keypoints = []
+
+    with vision.HolisticLandmarker.create_from_options(options) as landmarker:
+        init_time = time.perf_counter() - start_time
+        processing_start = time.perf_counter()
+
+        for i, frame in enumerate(frames):
+            if frame is None:
+                continue
+
+            image = mp.Image(
+                image_format=mp.ImageFormat.SRGB,
+                data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB),
+            )
+
+            timestamp_ms = int(i * 1000 / fps)
+            result = landmarker.detect_for_video(image, timestamp_ms)
+            keypoints.append(flatten_result(result))
+
+        processing_time = time.perf_counter() - processing_start
+
+    print(
+        f"MediaPipe initialization: {init_time:.2f}s | "
+        f"Frame processing: {processing_time:.2f}s | "
+        f"Frames: {len(keypoints)}"
+    )
+
+    return np.asarray(keypoints, dtype=np.float32).reshape(-1, 258)
 
 def read_frames(capture):
     while True:

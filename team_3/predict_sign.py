@@ -12,11 +12,26 @@ CLASSIFIER = SignClassifier.load(HERE / "best_model.pt")
 
 def predict_sign(frames, fps=30):
     """One full sign as unmirrored BGR frames -> (word, confidence), or None if no hand is visible."""
-    keypoints = extract(frames, fps, HERE / "holistic_landmarker.task")
-    if not keypoints[:, 132:].any():
-        return None
-    return CLASSIFIER.predict(keypoints)
+    import time
 
+    start = time.perf_counter()
+    keypoints = extract(frames, fps, HERE / "holistic_landmarker.task")
+    extraction_time = time.perf_counter() - start
+
+    if not keypoints[:, 132:].any():
+        print(f"MediaPipe: {extraction_time:.2f}s | No hand detected")
+        return None
+
+    start = time.perf_counter()
+    prediction = CLASSIFIER.predict(keypoints)
+    prediction_time = time.perf_counter() - start
+
+    print(
+        f"MediaPipe: {extraction_time:.2f}s | "
+        f"CNN1D: {prediction_time:.3f}s"
+    )
+
+    return prediction
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
