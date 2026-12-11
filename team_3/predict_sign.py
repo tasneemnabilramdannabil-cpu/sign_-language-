@@ -1,8 +1,6 @@
 import sys
 from pathlib import Path
-
 import cv2
-
 from extract_keypoints import extract, read_frames
 from signlang import SignClassifier
 

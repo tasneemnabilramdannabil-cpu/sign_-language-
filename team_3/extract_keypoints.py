@@ -1,7 +1,6 @@
 import argparse
 from multiprocessing import Pool
 from pathlib import Path
-
 import cv2
 import mediapipe as mp
 import numpy as np
