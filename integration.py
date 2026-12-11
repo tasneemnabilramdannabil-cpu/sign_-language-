@@ -39,7 +39,7 @@ class SignLanguageIntegration:
 
     def __init__(
         self,
-        min_confidence: float = 0.65,
+        min_confidence: float = 0.20,
         pause_sec: float = 6.0,
         dedup_sec: float = 1.5,
         max_words: int = 15,

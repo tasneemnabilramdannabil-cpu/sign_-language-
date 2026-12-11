@@ -1,3 +1,9 @@
+torch
+# mediapipe brings opencv-contrib-python; a second OpenCV package would clash with it.
 mediapipe
-opencv-python
 numpy
+streamlit
+streamlit-webrtc
+av
+edge-tts
+gtts

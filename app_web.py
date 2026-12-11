@@ -21,7 +21,7 @@ from streamlit_webrtc import RTCConfiguration, VideoProcessorBase, webrtc_stream
 
 from integration import SignLanguageIntegration
 
-MIN_CONFIDENCE = 0.80
+MIN_CONFIDENCE = 0.20  # الموديل نادرًا ما يتخطى 0.8؛ عند 0.2 بيقبل حوالي 75% من الإشارات و71% منها صح
 PAUSE_SEC = 3.0               # الصمت اللي بعده الجملة بتتثبّت
 AUDIO_REPLAY_GUARD_SEC = 3.0  # يمنع تشغيل نفس الصوت مرتين ورا بعض
 
@@ -62,6 +62,7 @@ class CameraProcessor(VideoProcessorBase):
         self.mirror = True
         self._prev_t = time.time()
         self.integration = None
+        self.last_prediction = None  # (word, confidence) حتى لو اترفضت
 
         try:
             self.integration = SignLanguageIntegration(
@@ -93,6 +94,8 @@ class CameraProcessor(VideoProcessorBase):
                 result = None
 
             if result is not None:
+                if result.get("prediction"):
+                    self.last_prediction = result["prediction"]
                 if result.get("finalized") and result.get("sentence"):
                     text = result["sentence"]
                 else:
@@ -111,8 +114,20 @@ class CameraProcessor(VideoProcessorBase):
         self._prev_t = now
         cv2.putText(img, f"FPS: {fps:.0f}", (10, 30),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+        draw_last_prediction(img, self.last_prediction)
 
         return av.VideoFrame.from_ndarray(img, format="bgr24")
+
+
+def draw_last_prediction(img, prediction):
+    """آخر رد من الموديل: أخضر لو اتقبل، برتقالي لو ثقته أقل من الحد."""
+    if not prediction:
+        return
+    word, confidence = prediction
+    accepted = confidence >= MIN_CONFIDENCE
+    label = f"{word} {confidence:.0%}" + ("" if accepted else " (low)")
+    cv2.putText(img, label, (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+                (0, 255, 0) if accepted else (0, 165, 255), 2)
 
 
 def render_text(slot, text):

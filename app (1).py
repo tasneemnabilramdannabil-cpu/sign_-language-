@@ -13,7 +13,7 @@ import cv2
 import streamlit as st
 from integration import SignLanguageIntegration
 
-MIN_CONFIDENCE = 0.65
+MIN_CONFIDENCE = 0.20  # الموديل نادرًا ما يتخطى 0.8؛ عند 0.2 بيقبل حوالي 75% من الإشارات و71% منها صح
 AUDIO_REPLAY_GUARD_SEC = 3.0  # يمنع تشغيل نفس الصوت مرتين ورا بعض بسرعة
 
 
@@ -149,6 +149,7 @@ def main():
 
     status_slot.success("✅ الكاميرا شغالة")
     prev_t = time.time()
+    last_prediction = None  # (word, confidence) حتى لو اترفضت
 
     try:
         while st.session_state.running:
@@ -171,6 +172,8 @@ def main():
                 result = None
 
             if result is not None:
+                if result.get("prediction"):
+                    last_prediction = result["prediction"]
                 # لما الجملة تتثبّت، current_sentence بيرجع فاضي، فنعرض الجملة النهائية
                 # ونسيبها على الشاشة لحد ما تيجي كلمات جديدة.
                 if result.get("finalized") and result.get("sentence"):
@@ -199,6 +202,13 @@ def main():
                 (0, 255, 0),
                 2,
             )
+
+            if last_prediction:
+                word, confidence = last_prediction
+                accepted = confidence >= MIN_CONFIDENCE
+                cv2.putText(frame, f"{word} {confidence:.0%}" + ("" if accepted else " (low)"),
+                            (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+                            (0, 255, 0) if accepted else (0, 165, 255), 2)
 
             frame_slot.image(
                 cv2.cvtColor(frame, cv2.COLOR_BGR2RGB),

@@ -31,7 +31,7 @@ def init_state():
     # Team 4 - Person 3: Initialize integration without voice
     if "integration" not in st.session_state:
         st.session_state.integration = SignLanguageIntegration(
-            min_confidence=0.80,
+            min_confidence=0.20,
             enable_tts=False
         )
 
