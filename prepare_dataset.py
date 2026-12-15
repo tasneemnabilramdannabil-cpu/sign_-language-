@@ -33,7 +33,7 @@ def infer_label_from_rel_path(rel_npy_path: str) -> str:
 
 
 def main():
-    input_root = "features_dataset"
+    input_root = "features_team1"
     output_dir = "processed_data"
     target_frames = 30
 
@@ -97,3 +97,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    

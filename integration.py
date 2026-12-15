@@ -53,44 +53,20 @@ class SignLanguageIntegration:
     # --------------------------------------------------------
     # 1. استقبال توقعات الموديل (Receive Predictions)
     # --------------------------------------------------------
-
     def add_prediction(self, word, confidence):
-        """
-        استقبال الكلمة الناتجة من الموديل وإضافتها للجملة.
-
-        Parameters:
-            word (str):
-                الكلمة التي تعرف عليها الموديل.
-
-            confidence (float):
-                نسبة ثقة الموديل في التوقع.
-
-        Returns:
-            bool:
-                True إذا تم قبول التوقع.
-                False إذا تم رفضه.
-        """
-
-        # التأكد من وجود كلمة صالحة
-        if not word:
+        if not isinstance(word, str) or not word.strip():
             return False
 
-        # التأكد من أن نسبة الثقة داخل النطاق الصحيح
-        if not isinstance(confidence, (int, float)):
+        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
             return False
 
         if not 0 <= confidence <= 1:
             return False
 
-        # رفض الكلمة إذا كانت نسبة الثقة أقل من الحد المطلوب
         if confidence < self.min_confidence:
             return False
 
-        # إضافة الكلمة إلى SentenceBuilder
-        # وهو يتولى منع تكرار نفس الكلمة خلال مدة dedup_sec
-        self.sentence_builder.add_word(word)
-
-        return True
+        return self.sentence_builder.add_word(word.strip())
 
     # --------------------------------------------------------
     # 2. فحص الجملة وإنهاؤها تلقائياً
