@@ -22,6 +22,26 @@ def hand_features(samples):
     return (hands - hands[..., :1, :]).reshape(*samples.shape[:-1], 126)
 
 
+def body_features(samples):
+    """Upper body and hands measured from the shoulders in shoulder widths, so camera distance and framing do not matter.
+
+    Expects isotropic keypoints (x and z scaled by width/height, see extract_keypoints.make_isotropic).
+    """
+    if samples.shape[-1] != 258:
+        raise ValueError(f"Body mode needs 258 features per frame, got {samples.shape[-1]}")
+    pose = samples[..., :132].reshape(*samples.shape[:-1], 33, 4)[..., :25, :3]  # head to hips; legs are often off camera
+    hands = samples[..., 132:].reshape(*samples.shape[:-1], 42, 3)
+    points = np.concatenate([pose, hands], axis=-2)
+    centre = (pose[..., 11, :] + pose[..., 12, :]) / 2
+    width = np.linalg.norm(pose[..., 11, :2] - pose[..., 12, :2], axis=-1)
+    seen = (width > 1e-3)[..., None, None] & (points != 0).any(axis=-1, keepdims=True)
+    out = (points - centre[..., None, :]) / np.maximum(width, 1e-3)[..., None, None]
+    return np.where(seen, out, 0).astype(np.float32).reshape(*samples.shape[:-1], 67 * 3)
+
+
+FEATURES = {"all": lambda samples: samples, "hands": hand_features, "body": body_features}
+
+
 def load_dataset(root, seq_len, with_files=False):
     root = Path(root)
     if not root.is_dir():

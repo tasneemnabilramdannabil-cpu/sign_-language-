@@ -22,8 +22,21 @@ def flatten_result(result):
     return parts
 
 
+def make_isotropic(keypoints, width, height):
+    """MediaPipe divides x by the width and y by the height; scale x and z by width/height so all three share one unit.
+
+    Without this a phone video (portrait) and a laptop camera (landscape) give different shapes for the same pose.
+    """
+    keypoints = np.array(keypoints, dtype=np.float32)
+    pose = keypoints[..., :132].reshape(*keypoints.shape[:-1], 33, 4)
+    hands = keypoints[..., 132:].reshape(*keypoints.shape[:-1], 42, 3)
+    for part in (pose, hands):
+        part[..., [0, 2]] *= width / height
+    return keypoints
+
+
 def extract(frames, fps, model):
-    """Keypoints of one sign, from BGR frames in order. Returns a (frames, 258) array."""
+    """Isotropic keypoints of one sign, from BGR frames in order. Returns a (frames, 258) array."""
     import time
 
     start_time = time.perf_counter()
@@ -50,7 +63,7 @@ def extract(frames, fps, model):
 
             timestamp_ms = int(i * 1000 / fps)
             result = landmarker.detect_for_video(image, timestamp_ms)
-            keypoints.append(flatten_result(result))
+            keypoints.append(make_isotropic(flatten_result(result), frame.shape[1], frame.shape[0]))
 
         processing_time = time.perf_counter() - processing_start
 
@@ -73,7 +86,22 @@ def read_frames(capture):
 def process_video(job):
     video, output, model = job
     capture = cv2.VideoCapture(str(video))
-    keypoints = extract(read_frames(capture), capture.get(cv2.CAP_PROP_FPS) or 30, model)
+    fps = capture.get(cv2.CAP_PROP_FPS) or 30
+    # The model keeps 30 frames of each sign, so reading about 30 of them is enough and much faster.
+    step = max(1, -(-int(capture.get(cv2.CAP_PROP_FRAME_COUNT)) // 30))
+
+    def frames():
+        while True:
+            for _ in range(step - 1):
+                capture.grab()
+            ok, f = capture.read()
+            if not ok:
+                return
+            # Phone videos are up to 4K; MediaPipe works at low resolution anyway, so shrink first for speed.
+            scale = 640 / max(f.shape[:2])
+            yield cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1 else f
+
+    keypoints = extract(frames(), fps / step, model)
     capture.release()
     if len(keypoints):
         output.parent.mkdir(parents=True, exist_ok=True)

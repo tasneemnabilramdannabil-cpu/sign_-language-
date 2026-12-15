@@ -7,7 +7,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from .data import Normalizer, hand_features, stratified_split
+from .data import FEATURES, Normalizer, stratified_split
 from .metrics import classification_report, confusion_matrix, plot_confusion_matrix, plot_history
 from .models import build_model
 
@@ -69,12 +69,11 @@ def fit(model, train_set, val_set, epochs, patience, batch_size, lr, noise_std):
 
 def run(samples, targets, labels, output_dir, architectures=("lstm", "gru", "cnn1d"), seq_len=30,
         epochs=150, patience=20, batch_size=32, lr=1e-3, noise_std=0.05,
-        val_fraction=0.15, test_fraction=0.15, seed=42, device="cpu", hands_only=False, splits=None):
+        val_fraction=0.15, test_fraction=0.15, seed=42, device="cpu", features="all", splits=None):
     rng = set_seed(seed)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    if hands_only:
-        samples = hand_features(samples)
+    samples = FEATURES[features](samples)
 
     train_idx, val_idx, test_idx = splits if splits is not None else stratified_split(targets, val_fraction, test_fraction, rng)
     normalizer = Normalizer.fit(samples[train_idx])
@@ -120,7 +119,7 @@ def run(samples, targets, labels, output_dir, architectures=("lstm", "gru", "cnn
         "labels": list(labels),
         "num_features": int(samples.shape[2]),
         "seq_len": int(seq_len),
-        "hands_only": hands_only,
+        "features": features,
         "mean": torch.from_numpy(normalizer.mean),
         "std": torch.from_numpy(normalizer.std),
     }, output_dir / "best_model.pt")

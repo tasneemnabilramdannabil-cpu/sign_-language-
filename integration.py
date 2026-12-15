@@ -136,6 +136,7 @@ class SignLanguageIntegration:
         self.last_inference_time = 0.0
         self.last_queue_wait = 0.0
         self.last_prediction = None
+        self.last_confidence = None
         self.last_error: Optional[str] = None
         self._frame_times: Deque[float] = deque(maxlen=30)
 
@@ -374,6 +375,7 @@ class SignLanguageIntegration:
             word = word if isinstance(word, str) else str(word)
             print(f"Prediction: {word} ({confidence:.1%})")
             self.last_prediction = word
+            self.last_confidence = confidence
             self._merge_result(result, self.add_prediction(word, confidence))
         return result
 
