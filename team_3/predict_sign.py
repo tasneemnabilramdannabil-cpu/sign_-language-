@@ -9,11 +9,17 @@ CLASSIFIER = SignClassifier.load(HERE / "best_model.pt")
 
 
 def predict_sign(frames, fps=30):
-    """One full sign as unmirrored BGR frames -> (word, confidence), or None if no hand is visible."""
+    """One full sign as unmirrored BGR frames -> (English word label, confidence), or None if no hand is visible.
+
+    speech_module.WORD_AR turns the label into Arabic.
+    """
     import time
 
+    # Like the training videos: about 30 evenly spaced frames per sign (also 2-3x faster).
+    frames = list(frames)
+    step = max(1, -(-len(frames) // 30))
     start = time.perf_counter()
-    keypoints = extract(frames, fps, HERE / "holistic_landmarker.task")
+    keypoints = extract(frames[::step], fps / step, HERE / "holistic_landmarker.task")
     extraction_time = time.perf_counter() - start
 
     if not keypoints[:, 132:].any():

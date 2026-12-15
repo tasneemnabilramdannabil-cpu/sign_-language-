@@ -1,3 +1,9 @@
 mediapipe
 opencv-python
 numpy
+torch
+streamlit
+streamlit-webrtc
+av
+edge-tts
+gtts

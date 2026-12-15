@@ -20,8 +20,9 @@ import streamlit as st
 from streamlit_webrtc import RTCConfiguration, VideoProcessorBase, webrtc_streamer
 
 from integration import SignLanguageIntegration
+from speech_module import WORD_AR
 
-MIN_CONFIDENCE = 0.80
+MIN_CONFIDENCE = 0.40        # على فيديوهات ناس جداد: بيقبل ~96% من الإشارات و98% منها صح
 PAUSE_SEC = 3.0               # الصمت اللي بعده الجملة بتتثبّت
 AUDIO_REPLAY_GUARD_SEC = 3.0  # يمنع تشغيل نفس الصوت مرتين ورا بعض
 
@@ -57,6 +58,7 @@ class CameraProcessor(VideoProcessorBase):
     def __init__(self):
         self.lock = threading.Lock()
         self.text = ""
+        self.last_sign = ""
         self.audio_queue = deque(maxlen=3)
         self.error = None
         self.mirror = True
@@ -101,6 +103,10 @@ class CameraProcessor(VideoProcessorBase):
                 audio = get_audio_bytes(result.get("audio"))
 
                 with self.lock:
+                    word, conf = self.integration.last_prediction, self.integration.last_confidence
+                    if word and conf is not None:
+                        low = "" if conf >= MIN_CONFIDENCE else " — ثقة قليلة، مش هتتكتب"
+                        self.last_sign = f"آخر إشارة: {WORD_AR.get(word, word)} ({conf:.0%}){low}"
                     if text:
                         self.text = text
                     if audio:
@@ -117,7 +123,7 @@ class CameraProcessor(VideoProcessorBase):
 
 def render_text(slot, text):
     slot.markdown(
-        f"<div dir='ltr' style='font-size:32px;padding:16px;"
+        f"<div dir='rtl' style='font-size:32px;padding:16px;"
         f"border:1px solid #888;border-radius:8px;min-height:70px'>"
         f"{text or '...'}</div>",
         unsafe_allow_html=True,
@@ -159,6 +165,7 @@ def main():
 
     col_text.subheader("📝 النص")
     text_slot = col_text.empty()
+    sign_slot = col_text.empty()
     audio_slot = col_text.empty()
     render_text(text_slot, "")
 
@@ -171,11 +178,14 @@ def main():
             proc.mirror = mirror
             with proc.lock:
                 text = proc.text
+                last_sign = proc.last_sign
                 error = proc.error
                 audios = list(proc.audio_queue)
                 proc.audio_queue.clear()
 
             render_text(text_slot, text)
+            if last_sign:
+                sign_slot.caption(last_sign)
             if error:
                 status_slot.error(error)
             if sound_on and audios:
